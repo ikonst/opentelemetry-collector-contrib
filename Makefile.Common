@@ -71,9 +71,14 @@ DOCKERCMD ?= docker
 
 CURR_MOD := $(shell go list -m | tr '/' '-' )
 
-# Tools are declared in $(TOOLS_MOD_DIR)/go.mod using tool directives.
+# Tools are declared in $(TOOLS_MOD_DIR)/go.mod using tool directives, except
+# golangci-lint, which has its own modfile so that its dependency versions are
+# resolved independently of the other tools. The versions of gci, gofumpt and
+# golang.org/x/tools in it must match go.mod. Update it with:
+#   go get -tool -modfile=internal/tools/golangci-lint.mod github.com/golangci/golangci-lint/v2/cmd/golangci-lint@<version>
 TOOLS_MOD_DIR   := $(SRC_ROOT)/internal/tools
 TOOLS_MOD_FILE  := $(TOOLS_MOD_DIR)/go.mod
+LINT_MOD_FILE   := $(TOOLS_MOD_DIR)/golangci-lint.mod
 
 CHLOGGEN_CONFIG := .chloggen/config.yaml
 
@@ -86,6 +91,7 @@ JUNIT_OUT_DIR ?= $(TOOLS_MOD_DIR)/testresults
 # execute the binary with the GOOS/GOARCH that the Makefile is being run with.
 # This necessary for linting Windows code on non-Windows platforms, for example.
 GO_TOOL = GOOS= GOARCH= $(GOCMD) tool -modfile=$(TOOLS_MOD_FILE)
+GO_TOOL_LINT = GOOS= GOARCH= $(GOCMD) tool -modfile=$(LINT_MOD_FILE)
 # On Windows, `go tool -n` returns paths with backslashes (e.g. C:\Users\...)
 # which are stripped when passed to the MSYS2/Git Bash shell used by Make.
 # $(subst \,/,...) converts them to forward slashes so the shell can find the binary.
@@ -94,7 +100,7 @@ ACTIONLINT          = $(subst \,/,$(shell $(GO_TOOL) -n actionlint.kjanat.dev/cm
 ADDLICENSE          = $(subst \,/,$(shell $(GO_TOOL) -n github.com/google/addlicense))
 MISSPELL            = $(subst \,/,$(shell $(GO_TOOL) -n github.com/golangci/misspell/cmd/misspell -error))
 MISSPELL_CORRECTION = $(subst \,/,$(shell $(GO_TOOL) -n github.com/golangci/misspell/cmd/misspell -w))
-LINT                = $(subst \,/,$(shell $(GO_TOOL) -n github.com/golangci/golangci-lint/v2/cmd/golangci-lint))
+LINT                = $(subst \,/,$(shell $(GO_TOOL_LINT) -n github.com/golangci/golangci-lint/v2/cmd/golangci-lint))
 MULTIMOD            = $(subst \,/,$(shell $(GO_TOOL) -n go.opentelemetry.io/build-tools/multimod))
 CHLOGGEN            = $(subst \,/,$(shell $(GO_TOOL) -n go.opentelemetry.io/build-tools/chloggen))
 GITHUBGEN           = $(subst \,/,$(shell $(GO_TOOL) -n go.opentelemetry.io/build-tools/githubgen))
